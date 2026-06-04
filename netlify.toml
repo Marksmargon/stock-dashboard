@@ -1,0 +1,15 @@
+# Netlify configuration for the Stock Watchlist Dashboard.
+# Static site (index.html at the root) + one serverless function (chart.js).
+
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Friendly path: /api/chart -> the chart function
+[[redirects]]
+  from = "/api/chart"
+  to = "/.netlify/functions/chart"
+  status = 200
