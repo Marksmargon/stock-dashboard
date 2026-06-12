@@ -249,10 +249,16 @@ function computeRow(stock, res){
 
   // 1-day change: vs the last SETTLED daily close (the most recent bar that isn't today).
   // NOTE: meta.chartPreviousClose is the close before the whole window starts, so it is NOT used here.
+  // Reference day: if the last bar is today's (open/just-closed) session, compare vs the prior day's
+  // close. If the session hasn't opened yet (pre-market/overnight/weekend), the latest price IS the last
+  // settled close, so compare it vs the close BEFORE it — i.e. keep showing the most recent session's move
+  // (Yahoo/Google behavior) instead of a meaningless 0.00%.
   const todayStr = new Date().toDateString();
+  const lastBarDay = pairs.length ? new Date(pairs[pairs.length-1][0]*1000).toDateString() : null;
+  const refDay = (lastBarDay === todayStr) ? todayStr : lastBarDay;
   let prevClose = null;
   for(let i=pairs.length-1;i>=0;i--){
-    if(new Date(pairs[i][0]*1000).toDateString() !== todayStr){ prevClose = pairs[i][1]; break; }
+    if(new Date(pairs[i][0]*1000).toDateString() !== refDay){ prevClose = pairs[i][1]; break; }
   }
   if(prevClose==null) prevClose = closes[closes.length-2];
   const d1 = pct(price, prevClose);
@@ -349,8 +355,8 @@ function extHours(res){
   if(!pr.length||!tp) return null;
   const last=pr[pr.length-1], lt=last[0], lc=last[1];
   let phase=null, base=null;
-  if(tp.post && lt>=tp.post.start && lt<tp.post.end){ phase="After Hrs"; base=m.regularMarketPrice; }
-  else if(tp.pre && lt>=tp.pre.start && lt<tp.regular.start){ phase="Pre-Mkt"; base=(m.previousClose ?? m.chartPreviousClose); }
+  if(tp.post && lt>=tp.post.start && lt<tp.post.end){ phase="After Hrs"; base=(m.yahooRegularMarketPrice ?? m.regularMarketPrice); }
+  else if(tp.pre && lt>=tp.pre.start && lt<tp.regular.start){ phase="Pre-Mkt"; base=(m.yahooRegularMarketPrice ?? m.regularMarketPrice ?? m.previousClose); }
   if(!phase || base==null || base===0) return null;
   return {phase, price:lc, chg:(lc-base)/base*100};
 }

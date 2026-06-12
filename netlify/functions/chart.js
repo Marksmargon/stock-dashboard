@@ -46,6 +46,10 @@ exports.handler = async (event) => {
       const fq = await fr.json();
       if (fq && typeof fq.c === "number" && fq.c > 0) {
         result.meta = result.meta || {};
+        // preserve Yahoo's own regular-session price (last settled close outside RTH) before
+        // overlaying Finnhub's last trade, which can include pre/post-market trades
+        if (typeof result.meta.regularMarketPrice === "number")
+          result.meta.yahooRegularMarketPrice = result.meta.regularMarketPrice;
         result.meta.regularMarketPrice = fq.c; // real-time last trade
         if (typeof fq.pc === "number" && fq.pc > 0) result.meta.finnhubPrevClose = fq.pc;
         result.meta.dataSource = "finnhub+yahoo";
